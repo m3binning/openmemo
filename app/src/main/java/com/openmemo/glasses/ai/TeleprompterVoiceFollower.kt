@@ -26,7 +26,7 @@ data class VoiceFollowState(
 /**
  * Continuous SpeechRecognizer word-matcher for the Teleprompter.
  * Listens via the glasses Bluetooth mic (with automatic fallback to phone mic),
- * matches spoken partial/final words forward through the script (Hebrew & English),
+ * matches spoken partial/final words forward through the script (Hebrew, English, Spanish - any language),
  * and calls [onWordIndexAdvanced] whenever the speaker progresses.
  */
 class TeleprompterVoiceFollower(

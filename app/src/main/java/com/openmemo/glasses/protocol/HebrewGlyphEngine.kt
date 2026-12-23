@@ -6,10 +6,14 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import com.openmemo.glasses.data.AppLanguage
 import java.text.Bidi
 
 /**
  * Native Hebrew & RTL rendering engine for MemoMind glasses:
+ *
+ * Hebrew came first and the names say so, but the same 0x01/0x11 path carries any script the glasses'
+ * own font lacks - see [coreCodepoints] for the pack Settings → Language preloads.
  *
  * 1. BiDi / RTL Visual Reordering:
  *    Smart glasses micro-OLED firmware typically renders Unicode strings strictly left-to-right.
@@ -30,6 +34,21 @@ object HebrewGlyphEngine {
     /** Standard Hebrew alphabet (א..ת) + common Hebrew punctuation (geresh, gershayim, maqaf). */
     val HEBREW_CORE_CODEPOINTS: List<Int> =
         (0x05D0..0x05EA).toList() + listOf(0x05F3, 0x05F4, 0x05BE)
+
+    /**
+     * Spanish letters and punctuation. The firmware's Latin font may already hold most of these, and
+     * [missingGlyphCodepoints] uploads any non-ASCII codepoint the lens is missing on demand anyway, so
+     * preloading only moves the upload from the first Spanish word to connect time.
+     */
+    val SPANISH_CORE_CODEPOINTS: List<Int> =
+        "ÁÉÍÓÚÑÜáéíóúñü¿¡".toList().map { it.code }
+
+    /** The glyph pack Settings → Language preloads: the letters that language writes with. */
+    fun coreCodepoints(language: AppLanguage): List<Int> = when (language) {
+        AppLanguage.HEBREW -> HEBREW_CORE_CODEPOINTS
+        AppLanguage.SPANISH -> SPANISH_CORE_CODEPOINTS
+        AppLanguage.ENGLISH -> emptyList()
+    }
 
     fun containsHebrew(text: String): Boolean =
         text.any { it.code in 0x0590..0x05FF }

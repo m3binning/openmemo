@@ -12,6 +12,7 @@ import android.speech.SpeechRecognizer
 import android.util.Log
 import com.openmemo.glasses.bluetooth.BluetoothMicRouter
 import com.openmemo.glasses.bluetooth.GlassesTransport
+import com.openmemo.glasses.data.AppSettings
 import com.openmemo.glasses.data.SecretStore
 import com.openmemo.glasses.data.SettingsStore
 import com.openmemo.glasses.data.SpeechProvider
@@ -56,6 +57,11 @@ class VoiceAiEngine(
     private var cloudCancel: AtomicBoolean? = null
     /** Languages whose recognizer rejected supplied audio (no offline pack); they use the phone mic. */
     private val noOfflineFeedLanguages = mutableSetOf<String>()
+
+    /** What a turn asks the recognizer for: one language, or every language we know when mixed. */
+    private fun listeningTags(): List<String> = settingsStore.settings.value.let {
+        if (it.aiLanguage == AppSettings.MIXED_SPEECH) it.mixedSpeechTags else listOf(it.aiLanguage)
+    }
 
     private val _state = MutableStateFlow(VoiceAiState())
     val state: StateFlow<VoiceAiState> = _state.asStateFlow()
@@ -220,7 +226,7 @@ class VoiceAiEngine(
                 // Supplied audio only works with an offline language pack (Google has none for Hebrew):
                 // fall back to the recognizer's own (phone) mic and don't try the glasses mic for this language again.
                 if (feed != null && testPcm == null && error in FEED_REJECTED_ERRORS) {
-                    noOfflineFeedLanguages += settingsStore.settings.value.aiLanguage
+                    noOfflineFeedLanguages += listeningTags()
                     sr.destroy()
                     recognizer = null
                     closeFeed()
@@ -260,7 +266,7 @@ class VoiceAiEngine(
         requestOfflinePackOnce(sr, intent)
         feed = when {
             testPcm != null -> RecognizerAudioFeed.fromPcm(testPcm)
-            useGlassesMic && settingsStore.settings.value.aiLanguage !in noOfflineFeedLanguages -> RecognizerAudioFeed.fromGlassesMic()
+            useGlassesMic && listeningTags().none { it in noOfflineFeedLanguages } -> RecognizerAudioFeed.fromGlassesMic()
             else -> null
         }
         feed?.addTo(intent)
@@ -329,14 +335,31 @@ class VoiceAiEngine(
     }
 
     private fun recognizerIntent(): Intent {
-        val lang = settingsStore.settings.value.aiLanguage
+        val settings = settingsStore.settings.value
+        val lang = settings.aiLanguage
         return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             // No EXTRA_PREFER_OFFLINE: without an offline language pack (common for Hebrew) it fails with error 12.
-            if (lang != "auto") {
+            if (lang != AppSettings.MIXED_SPEECH) {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)
+            } else {
+                // Mixed: the app's own language is the base the recognizer starts from, and on Android 14+ a
+                // recognizer that can detect languages may answer in any of the three. Recognizers that cannot
+                // detect ignore the extras and simply stay on the base language.
+                // Only the documented detection pair is set here; the language-switch extras are left out
+                // until they are confirmed on a device.
+                val base = settings.appLanguage.speechTag
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, base)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, base)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true)
+                    putStringArrayListExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES,
+                        ArrayList(settings.mixedSpeechTags)
+                    )
+                }
             }
         }
     }
@@ -347,7 +370,8 @@ class VoiceAiEngine(
      */
     private fun requestOfflinePackOnce(sr: SpeechRecognizer, intent: Intent) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val lang = settingsStore.settings.value.aiLanguage
+        // In mixed mode the pack worth having is the app's own language; the intent names it too.
+        val lang = settingsStore.settings.value.let { if (it.aiLanguage == AppSettings.MIXED_SPEECH) it.appLanguage.speechTag else it.aiLanguage }
         val prefs = context.getSharedPreferences("openmemo_speech", Context.MODE_PRIVATE)
         if (prefs.getBoolean("offline_pack_requested_$lang", false)) return
         prefs.edit().putBoolean("offline_pack_requested_$lang", true).apply()

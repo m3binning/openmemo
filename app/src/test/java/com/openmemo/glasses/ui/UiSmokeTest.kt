@@ -118,7 +118,7 @@ class UiSmokeTest {
         launch()
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.waitForIdle()
-        listOf("Glasses", "About me", "Storage", "AI service", "Recordings", "Notifications", "App layout", "Advanced").forEach { row ->
+        listOf("Language", "Glasses", "About me", "Storage", "AI service", "Recordings", "Notifications", "App layout", "Advanced").forEach { row ->
             compose.onNodeWithText(row).performScrollTo().performClick()
             compose.waitForIdle()
             // The page replaced the list (the list's other rows are gone).

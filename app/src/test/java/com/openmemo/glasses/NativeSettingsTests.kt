@@ -22,6 +22,23 @@ class NativeSettingsTests {
         assertEquals(listOf(1, 4, 3), pkg.reportedShortcutSlots())
     }
 
+    /**
+     * The glasses answer with their own menu language as a firmware index. OpenMemo reads it and stops there:
+     * the published protocol has no setter, so Settings → Language shows it and greys the firmware languages out.
+     */
+    @Test fun statusReplyReportsTheGlassesOwnLanguageIndexAndNothingElse() {
+        val stock = javaClass.getResource("/native-settings/stock-status.json")!!.readText()
+        assertEquals(0, status(stock).reportedFirmwareLanguage())
+        assertEquals(3, status("""{"lang":3}""").reportedFirmwareLanguage())
+        for (value in listOf("{}", "not json", """{"lang":"en"}""", """{"lang":null}""", """{"lang":1.5}""",
+            """{"lang":256}""", """{"lang":-1}""", """{"language":3}""")) {
+            assertNull(value, status(value).reportedFirmwareLanguage())
+        }
+        val pkg = status("""{"lang":3}""")
+        assertNull(pkg.copy(commandId = 0x28).reportedFirmwareLanguage())
+        assertNull(pkg.copy(serviceId = 2).reportedFirmwareLanguage())
+    }
+
     @Test fun statusReaderKeepsUnlistedIdsButNeverGuessesMissingOrMalformedSlots() {
         assertEquals(listOf(99, 4, 99), status("""{"hd_feature":"[99,4,99]"}""").reportedShortcutSlots())
         for (value in listOf("{}", "not json", """{"hd_feature":[1,4,3]}""", """{"hd_feature":"oops"}""",

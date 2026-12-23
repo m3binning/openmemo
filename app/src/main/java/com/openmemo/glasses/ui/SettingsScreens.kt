@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ViewQuilt
 import androidx.compose.material.icons.filled.Visibility
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openmemo.glasses.OpenMemoApp
+import com.openmemo.glasses.data.AppLanguage
+import com.openmemo.glasses.data.AppSettings
 import com.openmemo.glasses.data.SpeechProvider
 import com.openmemo.glasses.bluetooth.ConnectionState
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +76,7 @@ enum class SettingsPage(val title: String) {
     STORAGE("Storage"),
     RING_REMOTE("Ring remote"),
     GLASSES("Glasses"),
+    LANGUAGE("Language"),
     AI_SERVICE("AI service"),
     RECORDINGS("Recordings"),
     WHISPER_MODELS("Transcription models"),
@@ -100,6 +104,7 @@ fun SettingsPageScreen(app: OpenMemoApp, page: SettingsPage, onOpen: (SettingsPa
                 SettingsPage.STORAGE -> StorageSettings(app)
                 SettingsPage.RING_REMOTE -> RingRemoteSettings()
                 SettingsPage.GLASSES -> GlassesSettings(app)
+                SettingsPage.LANGUAGE -> LanguageSettings(app)
                 SettingsPage.AI_SERVICE -> AiServiceSettings(app)
                 SettingsPage.RECORDINGS -> RecordingSettings(app, onOpen)
                 SettingsPage.WHISPER_MODELS -> WhisperModelsScreen(app)
@@ -115,6 +120,8 @@ fun SettingsPageScreen(app: OpenMemoApp, page: SettingsPage, onOpen: (SettingsPa
 @Composable
 private fun SettingsHome(onOpen: (SettingsPage) -> Unit) {
     GroupCard {
+        NavRow("Language", "App, speech, transcription and lens text", Icons.Default.Language) { onOpen(SettingsPage.LANGUAGE) }
+        RowDivider()
         NavRow("Glasses", "Shortcuts panel, temple button, display", Icons.Default.Visibility) { onOpen(SettingsPage.GLASSES) }
         RowDivider()
         NavRow("About me", "Who you are, work, family, people, places", Icons.Default.Person) { onOpen(SettingsPage.ABOUT_ME) }
@@ -131,7 +138,7 @@ private fun SettingsHome(onOpen: (SettingsPage) -> Unit) {
         RowDivider()
         NavRow("App layout", "Tabs, order, start page", Icons.Default.ViewQuilt) { onOpen(SettingsPage.APP_LAYOUT) }
         RowDivider()
-        NavRow("Advanced", "Hebrew glyphs, packet log, protocol lab", Icons.Default.Build) { onOpen(SettingsPage.ADVANCED) }
+        NavRow("Advanced", "Packet log, protocol lab", Icons.Default.Build) { onOpen(SettingsPage.ADVANCED) }
     }
 }
 
@@ -354,6 +361,23 @@ private fun DisplaySliders(app: OpenMemoApp) {
     }
 }
 
+/**
+ * What the recognizers are told to listen for: every language Settings → Language speaks, plus Mixed for
+ * people who switch languages mid-sentence. [AppSettings.MIXED_SPEECH] is what cloud providers auto-detect on.
+ */
+private fun speechLanguageOptions(): List<SettingOption<String>> =
+    AppLanguage.entries.map { SettingOption(it.speechTag, "${it.label} · ${it.speechTag}") } +
+        SettingOption(
+            AppSettings.MIXED_SPEECH, "Mixed",
+            "Starts from the language in Settings → Language and lets the recognizer detect another as you speak " +
+                "(Android 14+); cloud providers are told to detect the language themselves"
+        )
+
+/** Recording languages, plus letting the model work out each recording's language. */
+private fun transcriptionLanguageOptions(): List<SettingOption<String>> =
+    AppLanguage.entries.map { SettingOption(it.sttCode, "${it.label} · ${it.sttCode}") } +
+        SettingOption(AppSettings.DETECT_LANGUAGE, "Detect", "For recordings that change language halfway through")
+
 @Composable
 private fun AiServiceSettings(app: OpenMemoApp) {
     val s by app.settingsStore.settings.collectAsState()
@@ -394,9 +418,10 @@ private fun AiServiceSettings(app: OpenMemoApp) {
 
     SectionLabel("Replies")
     GroupCard {
-        ChoiceRow("Speech language", listOf("he-IL", "en-US"), s.aiLanguage, label = { if (it == "he-IL") "Hebrew" else "English" }) { v ->
-            app.settingsStore.update { it.copy(aiLanguage = v) }
-        }
+        OptionChoiceRow(
+            "Speech language", speechLanguageOptions(), s.aiLanguage,
+            subtitle = "Settings → Language sets it for the whole app"
+        ) { v -> app.settingsStore.update { it.copy(aiLanguage = v) } }
         RowDivider()
         SwitchRow("Play voice replies in glasses", s.aiPlayVoice) { v -> app.settingsStore.update { it.copy(aiPlayVoice = v) } }
         RowDivider()
@@ -610,10 +635,10 @@ private fun TranscriptionSettings(app: OpenMemoApp, onOpen: (SettingsPage) -> Un
             app.settingsStore.update { it.copy(transcriptionEngine = v) }
         }
         RowDivider()
-        ChoiceRow("Language", listOf("he", "en", "auto"), s.transcriptionLanguage,
-            label = { when (it) { "he" -> "Hebrew"; "en" -> "English"; else -> "Detect" } }) { v ->
-            app.settingsStore.update { it.copy(transcriptionLanguage = v) }
-        }
+        OptionChoiceRow(
+            "Language", transcriptionLanguageOptions(), s.transcriptionLanguage,
+            subtitle = "Settings → Language sets it for the whole app"
+        ) { v -> app.settingsStore.update { it.copy(transcriptionLanguage = v) } }
         if (s.transcriptionEngine == TranscriptionEngine.PHONE) {
             RowDivider()
             val current = models.firstOrNull { it.id == s.transcriptionModelId }
@@ -789,14 +814,7 @@ private fun TabLayoutRow(app: OpenMemoApp, tab: AppTab, tabs: List<AppTab>) {
 
 @Composable
 private fun AdvancedSettings(app: OpenMemoApp) {
-    val s by app.settingsStore.settings.collectAsState()
     val logs by app.transport.packetLogs.collectAsState()
-    SectionLabel("Hebrew on glasses")
-    GroupCard {
-        SwitchRow("Upload Hebrew glyphs on connect", s.autoUploadHebrewGlyphs) { v -> app.settingsStore.update { it.copy(autoUploadHebrewGlyphs = v) } }
-        RowDivider()
-        SwitchRow("Visual RTL shaping", s.visualRtlOrder) { v -> app.settingsStore.update { it.copy(visualRtlOrder = v) } }
-    }
     SectionLabel("Glasses")
     GroupCard {
         SettingRow("Native recorder on glasses", "Recordings stay in the official MemoMind app; OpenMemo can't download them") {

@@ -81,6 +81,21 @@ class AiServiceAndGlassesTests {
         assertNull(VoiceCommands.match("summarize what we said before I hit stop recording yesterday"))
     }
 
+    /** The same commands answer in Spanish, whichever language Settings → Language is on. */
+    @Test
+    fun voiceCommandsAnswerInSpanishToo() {
+        assertEquals(VoiceCommand.START_MEETING, VoiceCommands.match("Grabar reunión"))
+        assertEquals(VoiceCommand.STOP_MEETING, VoiceCommands.match("detén la grabación"))
+        assertEquals(VoiceCommand.NEXT_SONG, VoiceCommands.exact("Siguiente canción"))
+        assertEquals(VoiceCommand.PREVIOUS_SONG, VoiceCommands.exact("canción anterior"))
+        assertEquals(VoiceCommand.PREVIOUS_SONG, VoiceCommands.match("dame la canción anterior"))
+        assertEquals(VoiceCommand.PAUSE_MUSIC, VoiceCommands.match("pausa"))
+        assertEquals(VoiceCommand.PLAY_MUSIC, VoiceCommands.exact("pon música"))
+        // Ordinary Spanish still reaches the AI, and a long sentence never triggers a recording command.
+        assertNull(VoiceCommands.match("puedes bajar el volumen de la calle"))
+        assertNull(VoiceCommands.match("dime quien habla antes de terminar la reunión"))
+    }
+
     @Test
     fun glassesCommandsUseVerifiedIds() {
         val panel = MemoProtocol.setShortcutsPanel(0, 1, 4)

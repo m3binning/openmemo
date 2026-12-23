@@ -12,6 +12,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -199,6 +201,69 @@ fun <T> ChoiceRow(
                         ) {
                             RadioButton(selected = option == selected, onClick = { onSelect(option); open = false })
                             Text(label(option), color = TextPrimary)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } }
+        )
+    }
+}
+
+/**
+ * One row of [OptionChoiceRow]. [note] explains the row inside the list, and an entry with
+ * `enabled = false` is shown greyed out and cannot be picked.
+ */
+data class SettingOption<out T>(
+    val value: T,
+    val label: String,
+    val note: String? = null,
+    val enabled: Boolean = true
+)
+
+/**
+ * [ChoiceRow] for a list that needs per-entry notes and disabled entries — Settings → Language uses those
+ * for the languages only the glasses' firmware speaks, which OpenMemo can read but not set.
+ */
+@Composable
+fun <T> OptionChoiceRow(
+    title: String,
+    options: List<SettingOption<T>>,
+    selected: T,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+    onSelect: (T) -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    SettingRow(title, subtitle, enabled = enabled, onClick = { open = true }) {
+        Text(options.firstOrNull { it.value == selected }?.label.orEmpty(), color = TextMuted, fontSize = 13.sp)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = TextMuted)
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = {
+                // A short, fixed list, so a plain scrollable Column: a lazy list inside a dialog needs a bounded height.
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    options.forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clickable(enabled = option.enabled) { onSelect(option.value); open = false }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = option.value == selected,
+                                enabled = option.enabled,
+                                onClick = { if (option.enabled) { onSelect(option.value); open = false } }
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(option.label, color = if (option.enabled) TextPrimary else TextMuted)
+                                if (option.note != null) {
+                                    Text(option.note, color = TextMuted, fontSize = 12.sp, lineHeight = 16.sp)
+                                }
+                            }
                         }
                     }
                 }

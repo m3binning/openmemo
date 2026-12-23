@@ -127,7 +127,7 @@ class AssistantController(
             .put("clientMessageId", clientId)
             .put("source", source)
             .put("text", text)
-            .put("lang", settingsStore.settings.value.aiLanguage)
+            .put("lang", settingsStore.settings.value.aiAnswerLanguage)
             .put("context", JSONObject().put("activeApp", GlassesDisplayOwner.busyWith ?: "none"))
         runCatching { client.request("message.send", params) }
             .onSuccess { res ->

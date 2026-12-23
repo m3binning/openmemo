@@ -191,7 +191,7 @@ class AiServiceClient(
         val deferred = CompletableDeferred<JSONObject>()
         pending[id] = deferred
         val s = settingsStore.settings.value
-        val params = AiProtocol.connectParams(lastSeq, appVersion, Build.MODEL, s.aiLanguage, TimeZone.getDefault().id)
+        val params = AiProtocol.connectParams(lastSeq, appVersion, Build.MODEL, s.aiAnswerLanguage, TimeZone.getDefault().id)
         ws.send(AiProtocol.request(id, "connect", params))
         val ok = runCatching { withTimeout(15_000L) { deferred.await() } }
         pending.remove(id)
@@ -221,7 +221,7 @@ class AiServiceClient(
                     JSONObject()
                         .put("dailySummaryTime", s.dailySummaryTime)
                         .put("timezone", TimeZone.getDefault().id)
-                        .put("locale", s.aiLanguage.ifBlank { Locale.getDefault().toLanguageTag() })
+                        .put("locale", s.aiAnswerLanguage.ifBlank { Locale.getDefault().toLanguageTag() })
                 )
             }.onFailure { log("settings.update failed: ${it.message}") }
         }
