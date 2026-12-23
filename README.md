@@ -5,7 +5,7 @@
 OpenMemo talks to the glasses directly over Bluetooth. It doesn't use the MemoMind cloud and needs no
 account. It adds features the official app doesn't have:
 
-- Hebrew on the lens
+- English, Hebrew and Spanish
 - a teleprompter that follows your voice
 - voice commands that run on the phone
 - your own AI assistant
@@ -34,7 +34,8 @@ account. It adds features the official app doesn't have:
   - [News on the dashboard](#news-on-the-dashboard)
   - [Your own AI service](#your-own-ai-service)
   - [Recordings](#recordings)
-  - [Transcription (Hebrew and English)](#transcription-hebrew-and-english)
+  - [Language](#language)
+  - [Transcription (English, Hebrew and Spanish)](#transcription-english-hebrew-and-spanish)
   - [My day and the memory AI](#my-day-and-the-memory-ai)
   - [Google account: Drive and Gmail](#google-account-drive-and-gmail)
   - [Teleprompter](#teleprompter)
@@ -48,8 +49,10 @@ account. It adds features the official app doesn't have:
 
 ## Features
 
-- **Hebrew on the glasses.** OpenMemo renders Hebrew glyphs on the phone and uploads them to the
-  glasses. Hebrew then shows up correctly in notifications, the teleprompter, AI answers, news and navigation.
+- **English, Hebrew and Spanish.** One choice in Settings → Language decides what OpenMemo listens for,
+  what your AI answers in, what recordings are transcribed to, and what the lens can draw. OpenMemo renders
+  the letters the glasses' own font lacks — the Hebrew alef-beit, Spanish accents — on the phone and uploads
+  them, so the language shows up correctly in notifications, the teleprompter, AI answers, news and navigation.
 - **Calendar without the crash.** Your phone calendar is read locally and the next events go straight to the
   glasses' dashboard. There's no cloud upload, so large calendars, which make the official app's sync
   fail, just work.
@@ -117,7 +120,38 @@ tested on a Pixel 9a with Android 16.
 | **Record** | Meetings and all-day recording |
 | **Prompter** | Scripts for the teleprompter |
 | **Apps** | News, Maps, Spotify, your plugins and web mini-apps |
-| **Settings** | Glasses, AI service (speech, voice commands), Recordings, Notifications, App layout, Advanced |
+| **Settings** | Language, Glasses, AI service (speech, voice commands), Recordings, Notifications, App layout, Advanced |
+
+### Language
+
+**Settings → Language.** One dropdown for the whole app:
+
+| | |
+|---|---|
+| **English** | the recognizers, the AI's answers, transcription, the lens |
+| **עברית (Hebrew)** | the same, plus the Hebrew-only switches (visual RTL shaping) that appear below it |
+| **Español (Spanish)** | the same; the accented letters are preloaded for the lens too, in case the firmware font lacks them |
+
+Whichever you pick, OpenMemo:
+
+- asks the speech recognizer for it (Settings → AI service → Speech language offers the three, plus
+  **Mixed**, which starts from your language and lets an Android 14+ recognizer detect another as you speak
+  (a cloud speech provider is simply told to detect the language);
+- asks your AI service to answer in it (`lang`, see [docs/AI_SERVICE_PROTOCOL.md](docs/AI_SERVICE_PROTOCOL.md));
+- transcribes recordings to it (Settings → Recordings, with **Detect** for recordings that change language);
+- preloads that language's letters for the lens on connect, and sends anything else the first time it is
+  needed;
+- starts a fresh install's quick replies and example teleprompter script in it (what you edited yourself stays).
+
+Voice commands understand all three languages whatever you select — people say "next song", "השיר הבא" or
+"la siguiente canción".
+
+**The glasses' own menus are a different setting.** The firmware keeps its own menu language. OpenMemo reads
+which index the glasses report and shows it on the same screen, under a greyed row for the glasses' own
+languages: the published Bluetooth protocol reports that setting but has no command to change it, so it
+belongs to the official MemoMind app. MemoMind's own list of firmware languages (firmware 1.0.127) is not
+published anywhere OpenMemo can read — write the names you see there into
+[an issue](../../issues) and they will be greyed into this dropdown.
 
 ### Voice: long-press the temple
 
@@ -140,7 +174,9 @@ tested on a Pixel 9a with Android 16.
 | **Custom** | the glasses' | your server | Any OpenAI-compatible `/v1/audio/transcriptions` server, e.g. [tools/whisper-server](tools/whisper-server). |
 
 - Keys are stored encrypted on the phone.
-- Set **Speech language** (Hebrew or English) on the same screen.
+- Set **Speech language** on the same screen: English, Hebrew or Spanish — Settings → Language sets it for
+  the whole app — or **Mixed**, which lets the recognizer hear any of them (Android 14+ switches languages
+  while you speak; other recognizers use the app's own language).
 - Hebrew note: Google's recognizers can only use the glasses mic for languages with an offline speech pack,
   and Hebrew has none. For Hebrew through the glasses mic, use OpenAI, ElevenLabs or a Custom server.
 
@@ -224,7 +260,7 @@ acknowledged, so nothing is lost when the connection drops.
 - Settings → Recordings also chooses the microphone (glasses or phone; the phone mic is used when the
   glasses' Bluetooth mic isn't available) and the part length.
 
-### Transcription (Hebrew and English)
+### Transcription (English, Hebrew and Spanish)
 
 **Settings → Recordings → Transcription.** A finished meeting is transcribed automatically (switchable), or
 tap a recording → **Transcribe**. The transcript shows under the recording, with **Copy** and **Share**, and
@@ -235,7 +271,8 @@ is also saved as `transcript.txt` next to the audio.
 | **On the phone (Whisper)** (default) | fully on the phone, offline | Runs [whisper.cpp](https://github.com/ggml-org/whisper.cpp). Pick and download a model in **Models**. |
 | **Cloud or server** | OpenAI (`gpt-4o-transcribe`), ElevenLabs (Scribe) or any OpenAI-compatible server | Uses the keys and custom address from Settings → AI service → Speech to text. |
 
-- **Language:** Hebrew (default), English or detect.
+- **Language:** English, Hebrew or Spanish, or detect for each recording. The default follows
+  Settings → Language.
 - **Send long recordings to the cloud:** with the phone engine, recordings over 15/30/60/120 minutes go to
   the cloud provider instead (much faster for long meetings).
 - **Models** (Settings → Recordings → Models). Downloaded from Hugging Face inside the app; you can also add any
@@ -423,6 +460,8 @@ Debug builds accept these broadcasts (`adb shell am broadcast -p com.openmemo.gl
 - The glasses can't delete a single notification, only clear all of them.
 - The dashboard news card shows 3 headlines at a time.
 - Hebrew speech through the glasses mic needs OpenAI, ElevenLabs or a Custom server (see [Speech to text](#speech-to-text)).
+- The glasses' own menu language can't be set from OpenMemo: the protocol reports it but has no command to
+  change it. OpenMemo shows what the glasses report in Settings → Language; the official MemoMind app sets it.
 - Android allows background microphone use only while OpenMemo's foreground service runs. After installing
   an update, **open the app once**.
 - OpenMemo and the official app can't be connected to the glasses at the same time.

@@ -79,6 +79,8 @@ Response (sent immediately, before processing):
 ```
 `ackText` is optional. If present the phone speaks or shows it right away, otherwise the phone uses its own local "working" cue (§7).
 
+`lang` (and the `locale` in `connect`, §4) is the language the user picked in Settings → Language: `en-US`, `he-IL` or `es-MX`. It always names one concrete language — answer in it — even when the phone is listening in mixed mode, where speech may arrive in any of the three.
+
 ### 5.2 Speech-to-text happens before `message.send`
 - The phone turns speech into text itself, with Android's recognizer or with the transcription provider the user picked in the app, and sends `text`.
 - The phone doesn't upload voice clips with a request, so the service needs no speech-to-text for requests. `audioUrl` is reserved.
