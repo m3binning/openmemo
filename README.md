@@ -146,12 +146,18 @@ Whichever you pick, OpenMemo:
 Voice commands understand all three languages whatever you select — people say "next song", "השיר הבא" or
 "la siguiente canción".
 
-**The glasses' own menus are a different setting.** The firmware keeps its own menu language. OpenMemo reads
-which index the glasses report and shows it on the same screen, under a greyed row for the glasses' own
-languages: the published Bluetooth protocol reports that setting but has no command to change it, so it
-belongs to the official MemoMind app. MemoMind's own list of firmware languages (firmware 1.0.127) is not
-published anywhere OpenMemo can read — write the names you see there into
-[an issue](../../issues) and they will be greyed into this dropdown.
+**The glasses' own menus are a different setting.** The firmware keeps its own menu language. The Bluetooth
+protocol reports which one is set, and no command to change it has ever been found — that belongs to the
+official MemoMind app. So Settings → Language lists the eleven languages the official app offers for firmware
+1.0.127 greyed out under the three you can pick: Simplified Chinese, Traditional Chinese, English, Japanese,
+Korean, German, French, Spanish, Italian, Russian, Portuguese. The screen names the one these glasses report
+and prints its index beside it. Nothing published says which number is which language, so OpenMemo numbers
+MemoMind's list from the top — 0 for Simplified Chinese — which is what the one index ever read from a pair of
+glasses (0) is consistent with. Compare the two apps on a device and open an issue if they disagree.
+
+Hebrew is not in that list. Everything Hebrew does in OpenMemo — the letters on the lens, right-to-left
+shaping, speech, answers, transcription — happens on the phone, which is why it works whatever the glasses'
+own menu is set to.
 
 ### Voice: long-press the temple
 
@@ -460,8 +466,10 @@ Debug builds accept these broadcasts (`adb shell am broadcast -p com.openmemo.gl
 - The glasses can't delete a single notification, only clear all of them.
 - The dashboard news card shows 3 headlines at a time.
 - Hebrew speech through the glasses mic needs OpenAI, ElevenLabs or a Custom server (see [Speech to text](#speech-to-text)).
-- The glasses' own menu language can't be set from OpenMemo: the protocol reports it but has no command to
-  change it. OpenMemo shows what the glasses report in Settings → Language; the official MemoMind app sets it.
+- The glasses' own menu language can't be set from OpenMemo: the protocol reports it, and no write command
+  for it has been found. Settings → Language lists the official app's eleven languages read-only; the
+  official MemoMind app sets it. Hebrew is not among them, so Hebrew on the lens is OpenMemo's own rendering — shaped letters, reordered
+  text — and it works whatever the glasses' own menu is set to.
 - Android allows background microphone use only while OpenMemo's foreground service runs. After installing
   an update, **open the app once**.
 - OpenMemo and the official app can't be connected to the glasses at the same time.

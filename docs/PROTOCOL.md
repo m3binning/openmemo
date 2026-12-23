@@ -56,7 +56,7 @@ Most commands are acknowledged with a reply on the same service/command/eventId 
 | Cmd | Payload | Meaning |
 |---|---|---|
 | `0x01` | – | Main-channel probe (send first after connecting) **verified** |
-| `0x06` | No fields → String containing JSON | Read settings. `hd_feature` is a **string** containing three Quick Menu IDs, e.g. `"[1,4,3]"`. `bat`, `brt`, `autobrt`, `pos`, `dist` and `light_ut` report battery and display state. Tested offline on stock 1.0.4.83. |
+| `0x06` | No fields → String containing JSON | Read settings. `hd_feature` is a **string** containing three Quick Menu IDs, e.g. `"[1,4,3]"`. `bat`, `brt`, `autobrt`, `pos`, `dist` and `light_ut` report battery and display state. The reply also carries `lang`, the glasses' own menu language as an index into the eleven the official MemoMind app lists (Simplified Chinese first, English third, Portuguese last — the list is from the app, the zero base is inferred and not measured), and `font`. No write command for `lang` or `font` has been found, and nothing in OpenMemo sends one, so the app only reports the answer, on Settings → Language. Tested offline on stock 1.0.4.83. |
 | `0x0A` | Int8 0..8 | Image height |
 | `0x0B` | Int8 0..8 | Image distance, 1.0 m + 0.5 m per step |
 | `0x0E` | Int8 1..10 | Screen brightness |
