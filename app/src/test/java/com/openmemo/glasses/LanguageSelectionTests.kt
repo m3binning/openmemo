@@ -5,6 +5,7 @@ import com.openmemo.glasses.data.AppSettings
 import com.openmemo.glasses.data.QuickReplies
 import com.openmemo.glasses.data.demoTeleprompterScript
 import com.openmemo.glasses.data.withAppLanguage
+import com.openmemo.glasses.protocol.FirmwareLanguages
 import com.openmemo.glasses.protocol.HebrewGlyphEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -103,5 +104,23 @@ class LanguageSelectionTests {
         assertTrue(spanish.containsAll("ÁÉÍÓÚÑÜáéíóúñü¿¡".toList().map { it.code }))
         assertTrue(spanish.none { it < 0x80 })
         assertEquals(HebrewGlyphEngine.SPANISH_CORE_CODEPOINTS, spanish)
+    }
+
+    /** The greyed rows in the picker: the eleven menu languages the official MemoMind app shows, issue #5. */
+    @Test fun theFirmwareMenuLanguagesAreTheOnesMemoMindShows() {
+        assertEquals(11, FirmwareLanguages.LIST.size)
+        assertEquals("简体中文 (Simplified Chinese)", FirmwareLanguages.LIST.first().label)
+        assertEquals("Português (Portuguese)", FirmwareLanguages.LIST.last().label)
+        // A language whose name is already English is not written out twice.
+        assertEquals("English", FirmwareLanguages.LIST[2].label)
+        // Every row reads differently, or the dropdown would show one line twice.
+        assertEquals(FirmwareLanguages.LIST.size, FirmwareLanguages.LIST.map { it.label }.distinct().size)
+        // Counting the official list from 0, which is the base Settings → Language prints the index under.
+        assertEquals("Español (Spanish)", FirmwareLanguages.label(7))
+        // The firmware has no Hebrew menu: everything Hebrew does happens on the phone.
+        assertTrue(FirmwareLanguages.LIST.none { language -> language.nativeLabel.any { it in 'א'..'ת' } })
+        assertNull(FirmwareLanguages.label(null))
+        assertNull(FirmwareLanguages.label(FirmwareLanguages.LIST.size))
+        assertNull(FirmwareLanguages.label(-1))
     }
 }

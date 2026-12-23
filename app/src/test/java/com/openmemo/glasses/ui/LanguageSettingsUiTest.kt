@@ -1,6 +1,7 @@
 package com.openmemo.glasses.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -44,8 +45,11 @@ class LanguageSettingsUiTest {
         openPicker()
         compose.onNodeWithText("Español").assertExists()
         compose.onNodeWithText("עברית").assertExists()
-        compose.onNodeWithText("Glasses firmware languages").assertExists()
-        compose.onNode(hasText("Glasses firmware languages").and(hasClickAction())).assertDoesNotExist()
+        // The glasses' own menu languages are on the list, and cannot be chosen here (issue #5).
+        compose.onNodeWithText("日本語 (Japanese)").assertExists()
+        compose.onNodeWithText("日本語 (Japanese)").assertIsNotEnabled()
+        // Spanish is both a language the app speaks and a firmware menu language; the rows are different.
+        compose.onNodeWithText("Español (Spanish)").assertExists()
         compose.onNodeWithText("Español").performClick()
         compose.runOnIdle {
             val s = app.settingsStore.settings.value

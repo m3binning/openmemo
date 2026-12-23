@@ -12,6 +12,7 @@ import com.openmemo.glasses.OpenMemoApp
 import com.openmemo.glasses.data.AppLanguage
 import com.openmemo.glasses.data.AppSettings
 import com.openmemo.glasses.data.withAppLanguage
+import com.openmemo.glasses.protocol.FirmwareLanguages
 import com.openmemo.glasses.protocol.HebrewGlyphEngine
 
 /**
@@ -19,9 +20,10 @@ import com.openmemo.glasses.protocol.HebrewGlyphEngine
  * and can draw on the lens. Picking a language moves the per-feature settings with it; the deliberate
  * "mixed" and "detect" choices are left alone (see [com.openmemo.glasses.data.withAppLanguage]).
  *
- * Languages only the glasses' firmware knows are listed greyed out. OpenMemo reads the firmware's language
- * index out of the 0x01/0x06 status reply and has no documented command to change it
- * ([com.openmemo.glasses.protocol.reportedFirmwareLanguage]), so that choice stays with the official app.
+ * The glasses' own menu languages are listed under it, greyed out: OpenMemo reads the firmware's choice out
+ * of the 0x01/0x06 status reply and has no command to change it
+ * ([com.openmemo.glasses.protocol.reportedFirmwareLanguage]), so that list stays with the official app — see
+ * [FirmwareLanguages] for where the eleven names came from and how sure the index is.
  */
 @Composable
 fun LanguageSettings(app: OpenMemoApp) {
@@ -93,39 +95,41 @@ fun LanguageSettings(app: OpenMemoApp) {
         ) { v -> app.settingsStore.update { it.copy(autoUploadLanguageGlyphs = v) } }
         RowDivider()
         SettingRow("Glasses menu language", glassesMenuLanguage(glasses.firmwareLanguage)) {
-            Text(glasses.firmwareLanguage?.toString() ?: "—", color = TextMuted, fontSize = 13.sp)
+            Text(
+                FirmwareLanguages.label(glasses.firmwareLanguage) ?: "—",
+                color = TextMuted, fontSize = 13.sp
+            )
         }
     }
 
     Text(
         "A fresh install also takes its quick replies and its example teleprompter script from this " +
-            "language; what you edited yourself is left alone. The official MemoMind app lists more " +
-            "languages for firmware 1.0.127: those set the glasses' own menus, which this protocol reports " +
-            "but cannot be asked to change, so they stay read-only here — file an issue with the names " +
-            "MemoMind shows you and OpenMemo will grey them into this list.",
+            "language; what you edited yourself is left alone. The greyed rows are the eleven menu " +
+            "languages the official MemoMind app offers for firmware 1.0.127. Those are the glasses' own " +
+            "menus: OpenMemo reads which one is set, and it is changed in the MemoMind app. Hebrew is not " +
+            "one of them — the Hebrew above is OpenMemo's own rendering, so it works whatever the glasses' " +
+            "menu is set to.",
         color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp)
     )
 }
 
 /**
- * The picker: the three languages OpenMemo speaks, then one greyed row for the ones only the glasses'
- * firmware speaks (issue #5 asks for those as disabled options).
- *
- * What OpenMemo can prove about the firmware's list is that the setting exists and which index it is on
- * ([com.openmemo.glasses.protocol.reportedFirmwareLanguage]); it has no published name for those indices and
- * no command to write one. So this row says exactly that rather than inventing names. The languages the
- * MemoMind app shows for firmware 1.0.127 belong here with `enabled = false`, and nothing else needs to
- * change once someone has written them down.
+ * The picker: the three languages OpenMemo speaks, then [FirmwareLanguages] greyed out underneath — issue #5
+ * asks for the firmware's own languages as disabled options, and [SettingOption.enabled] is what keeps them
+ * unselectable. Their `value` is null on purpose: only the app's own languages can be chosen here.
  */
 private fun languageOptions(firmwareIndex: Int?): List<SettingOption<AppLanguage?>> =
     AppLanguage.entries.map { SettingOption<AppLanguage?>(it, it.nativeLabel, "${it.speechTag} · ${lensGlyphsNote(it)}") } +
-        SettingOption<AppLanguage?>(null, "Glasses firmware languages", firmwareMenuNote(firmwareIndex))
+        FirmwareLanguages.LIST.mapIndexed { index, firmware ->
+            SettingOption<AppLanguage?>(null, firmware.label, firmwareRowNote(index, firmwareIndex))
+        }
 
-/** What the greyed row can honestly say about the glasses' own menu language. */
-private fun firmwareMenuNote(index: Int?): String =
-    "The glasses keep their own menu language in firmware" +
-        (if (index == null) ", one OpenMemo has not read yet. " else ", index $index now. ") +
-        "The protocol reports it and has no command to set it, so change it in the MemoMind app."
+/** The note on a greyed firmware row, saying which one these glasses report (on the index base [FirmwareLanguages.at]). */
+private fun firmwareRowNote(index: Int, reportedIndex: Int?): String = when (index) {
+    reportedIndex -> "The glasses' own menus, and these glasses report this one (index $index). " +
+        "OpenMemo reads it; change it in the MemoMind app."
+    else -> "The glasses' own menus, index $index. Read-only here — set it in the MemoMind app."
+}
 
 /** What [com.openmemo.glasses.protocol.HebrewGlyphEngine.coreCodepoints] preloads for this language. */
 private fun lensGlyphsNote(language: AppLanguage): String {
@@ -134,8 +138,15 @@ private fun lensGlyphsNote(language: AppLanguage): String {
     return "${pack.size} letters: " + pack.joinToString("") { String(Character.toChars(it)) }
 }
 
-/** The glasses answer with a firmware language index; the manufacturer publishes neither names nor a setter. */
-private fun glassesMenuLanguage(index: Int?): String = when (index) {
-    null -> "Not read yet — the glasses answer it when they connect"
-    else -> "Index $index reported by the glasses. OpenMemo reads it; set it in the MemoMind app."
+/**
+ * The glasses answer with a firmware language index; [FirmwareLanguages] gives it a name, on the base that
+ * MemoMind's list counts from 0. The index is printed as well so the reading can be checked against the
+ * official app.
+ */
+private fun glassesMenuLanguage(index: Int?): String = when {
+    index == null -> "Not read yet — the glasses answer it when they connect"
+    FirmwareLanguages.at(index) == null ->
+        "Index $index, outside the ${FirmwareLanguages.LIST.size} languages MemoMind lists. OpenMemo reads it; set it in the MemoMind app."
+    else -> "Index $index of ${FirmwareLanguages.LIST.size}, the way MemoMind lists them. " +
+        "OpenMemo reads it; set it in the MemoMind app."
 }
